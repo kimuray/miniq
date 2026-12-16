@@ -60,6 +60,59 @@ expect fail ".stage を下げる"                guard_after 2 .stage=1
 expect fail ".stage を2つ上げる"             guard_after 0 .stage=2
 expect fail ".stage が数字でない"            guard_after 0 .stage=one
 
+echo "push.sh"
+# new_remote: 共有の main を持つ bare リポジトリ $remote と、複製を置く $work を作る
+new_remote() {
+  work=$tmp/push-$RANDOM$RANDOM
+  remote=$work/remote.git
+  mkdir -p "$work"
+  new_repo 0
+  git init -q --bare -b main "$remote"
+  git -C "$repo" push -q "$remote" main
+}
+# clone_as <名前>: $remote を複製し、pre-push フックを有効にする
+clone_as() {
+  git clone -q "$remote" "$work/$1"
+  git -C "$work/$1" config core.hooksPath "$root/scripts/hooks"
+}
+# commit_in <名前> <ファイル> <内容>
+commit_in() {
+  mkdir -p "$(dirname "$work/$1/$2")"
+  printf '%s\n' "$3" >"$work/$1/$2"
+  git -C "$work/$1" add -A
+  git -C "$work/$1" -c user.name=t -c user.email=t@example.invalid commit -q -m "$2"
+}
+run_push() { (cd "$work/$1" && MINIQ_CHECK_CMD=${CHECK:-true} "$root/scripts/push.sh"); }
+remote_has() { git -C "$remote" cat-file -e "main:$1" 2>/dev/null; }
+
+push_simple() { new_remote; clone_as a; commit_in a miniq.go a; run_push a && remote_has miniq.go; }
+push_dirty() { new_remote; clone_as a; echo x >"$work/a/miniq.go"; run_push a; }
+push_after_other() {
+  new_remote; clone_as a; clone_as b
+  commit_in b internal/b/b.go b; run_push b
+  commit_in a internal/a/a.go a; run_push a && remote_has internal/a/a.go && remote_has internal/b/b.go
+}
+push_check_fails() {
+  new_remote; clone_as a; commit_in a internal/a/a.go a
+  ! CHECK=false run_push a && ! remote_has internal/a/a.go
+}
+# push_conflict <ファイル> <期待する表示>: a と b が同じファイルを変え、b が先に入れる
+push_conflict() {
+  new_remote; clone_as a; clone_as b
+  commit_in b "$1" b; run_push b
+  commit_in a "$1" a
+  ! run_push a 2>"$work/err" && grep -q "$2" "$work/err" && git -C "$work/a" rebase --abort
+}
+raw_push() { new_remote; clone_as a; commit_in a miniq.go a; git -C "$work/a" push -q origin "HEAD:$1" && remote_has miniq.go; }
+expect ok   "コミットを main に入れる"                 push_simple
+expect fail "コミットしていない変更があると止まる"     push_dirty
+expect ok   "先に入ったほかの push を取り込んで入れる" push_after_other
+expect ok   "make check が落ちたら push しない"        push_check_fails
+expect ok   "同じ役割のファイルの衝突は自分で解決"     push_conflict miniq.go "自分で解決してよい *miniq.go"
+expect ok   "役割の外のファイルの衝突は相談"           push_conflict SPEC.md "止まって人に相談する *SPEC.md"
+expect fail "素の git push で main に入れる"           raw_push main
+expect ok   "素の git push で main 以外に入れる"       raw_push work
+
 echo "redis-commands.sh"
 stats() { printf 'cmdstat_%s:calls=1\r\n' "$@" | "$root/scripts/redis-commands.sh"; }
 expect ok   "許可したコマンドだけ"           stats hello 'client|setinfo' watch multi hset exec flushdb

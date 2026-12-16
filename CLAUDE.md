@@ -10,6 +10,7 @@ make check                  # guard、検査の自己テスト、lint、単体�
 make accept STAGE=2         # 段階2までの受け入れテスト
 make one RUN=TestB1_        # 受け入れテストを1つだけ
 make accept STAGE=2 COUNT=10
+make push                   # origin/main に rebase し、make check を通して main に push する
 ```
 
 テストは `make` から実行する。Redis のポートが作業ツリーごとに違うため、`go test ./acceptance` を直接実行しない。
@@ -30,8 +31,9 @@ make accept STAGE=2 COUNT=10
 ## 守ること
 
 - 指示された段階だけを作る。先の段階の機能や「発展」の項目を先回りして入れない。
-- 受け入れテスト、実装、検査の仕組み（`Makefile` `scripts/` `.golangci.yml` `.github/` `docker-compose.yml`）は、それぞれ別のブランチで変更する（`make guard` と CI が検査する）。実装中にテストが誤っていると思ったら、根拠を示して止まる。
-- `.stage` は、その段階を実装したブランチだけで1つ上げる。
+- 受け入れテスト、実装、検査の仕組み（`Makefile` `scripts/` `.golangci.yml` `.github/` `docker-compose.yml`）は、それぞれ別の push で main に入れる（`make guard` と CI が検査する）。実装中にテストが誤っていると思ったら、根拠を示して止まる。
+- `.stage` は、その段階の実装を入れる push だけで1つ上げる。
+- PR は作らない。`main` へは `make push` で入れる。素の `git push`、`--no-verify`、force push は使わない。
 - 受け入れテストは本物の Redis と本物のプロセスで行う。モックや `miniredis` は使わない。`SIGKILL` を使うテストでは、`testworker` を `go build -race` でビルドして別プロセスで動かす。
 - 待ち合わせに固定の `time.Sleep` を使わない。条件が成り立つまで、上限つきで確認を繰り返す。
 - テストを skip したり、時間の上限を延ばしたりして通さない。
@@ -45,6 +47,7 @@ make accept STAGE=2 COUNT=10
 - SPEC.md に書かれていない、または矛盾する動作を決める必要がある（9節の未決事項を含む）
 - 同じテストの修正に3回失敗した
 - キーの構造や公開 API を変えたくなった
+- `make push` が「止まって人に相談する」と示した衝突がある（`git rebase --abort` で戻してから相談する）
 
 ## 完了の条件
 

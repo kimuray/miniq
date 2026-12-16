@@ -17,7 +17,7 @@ PATTERN_4 := ^Test[ABCD][0-9]
 GOLANGCI_LINT_VERSION := v2.16.0
 GOLANGCI_LINT := tools/golangci-lint-$(GOLANGCI_LINT_VERSION)/golangci-lint
 
-.PHONY: setup up down check lint unit accept one guard harness
+.PHONY: setup up down check lint unit accept one guard harness push
 setup: ; ./scripts/worktree-setup.sh
 up: ; docker compose up -d --wait redis-test
 down: ; docker compose down
@@ -48,6 +48,9 @@ accept:
 one: ; ./scripts/accept.sh '^$(RUN)' $(COUNT)
 
 guard: ; ./scripts/guard.sh
+
+## origin/main に載せ直し、make check を通してから main に push する
+push: ; ./scripts/push.sh
 
 ## 検査の仕組み自身が、違反を見つけられることを確かめる
 harness: $(GOLANGCI_LINT)

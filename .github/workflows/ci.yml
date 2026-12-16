@@ -1,6 +1,5 @@
 name: ci
 on:
-  pull_request:
   push:
     branches: [main]
 permissions:
@@ -11,8 +10,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      # PR では向き先のブランチと比べる。push では origin/main と比べる
-      BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+      # guard は、この push で main に入ったコミットだけを見る
+      BASE_REF: ${{ github.event.before }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

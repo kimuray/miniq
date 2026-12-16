@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# main への push は make push（scripts/push.sh）からだけ受け付ける。
+# make push は origin/main に載せ直し、make check を通してから push するため。
+[ "${MINIQ_PUSH:-}" = 1 ] && exit 0
+while read -r _ _ remote_ref _; do
+  if [ "$remote_ref" = refs/heads/main ]; then
+    echo "pre-push: main へは make push で push してください" >&2
+    exit 1
+  fi
+done
+exit 0

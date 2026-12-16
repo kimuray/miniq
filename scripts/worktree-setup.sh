@@ -9,5 +9,7 @@ if [ ! -f .env.worktree ]; then
   printf 'MINIQ_REDIS_PORT=%s\nCOMPOSE_PROJECT_NAME=miniq-%s\n' "$port" "$sum" > .env.worktree
 fi
 cat .env.worktree
+# main への push を make push に限る（scripts/hooks/pre-push）
+git config core.hooksPath scripts/hooks
 go mod download
 make up
