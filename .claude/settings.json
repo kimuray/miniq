@@ -4,10 +4,16 @@
       "Edit(/acceptance/**)",
       "Edit(/SPEC.md)",
       "Edit(/CLAUDE.md)",
-      "Edit(/scripts/guard.sh)",
       "Edit(/.github/**)",
-      "Edit(/.claude/settings.json)"
+      "Edit(/.claude/settings.json)",
+      "Edit(/scripts/**)",
+      "Edit(/Makefile)",
+      "Edit(/.golangci.yml)",
+      "Edit(/docker-compose.yml)"
     ],
-    "deny": ["Bash(git push --force:*)", "Bash(git push -f:*)"]
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)"
+    ]
   }
 }
