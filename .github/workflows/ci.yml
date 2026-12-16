@@ -6,23 +6,22 @@ on:
 permissions:
   contents: read
 jobs:
+  # 手元と同じ make check を実行する。検査の中身は Makefile だけに書く
   check:
-    runs-on: ubuntu-latest
-    services:
-      redis:
-        image: redis:7
-        ports: ["6380:6379"]
-        options: --health-cmd "redis-cli ping" --health-interval 2s --health-retries 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      # PR では向き先のブランチと比べる。push では origin/main と比べる
+      BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - uses: golangci/golangci-lint-action@v8
-      - name: guard
-        if: github.event_name == 'pull_request'
-        run: make guard
-      - run: make unit
-      - run: make accept
+          cache-dependency-path: |
+            go.mod
+            Makefile
+      - run: make up
+      - run: make check

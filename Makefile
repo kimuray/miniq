@@ -13,17 +13,26 @@ PATTERN_2 := ^Test[AB][0-9]
 PATTERN_3 := ^Test[ABC][0-9]
 PATTERN_4 := ^Test[ABCD][0-9]
 
-.PHONY: setup up down check lint unit accept one guard
+# 開発ツールは版を固定し、go.mod の Go でこの作業ツリーの tools/ に入れる
+GOLANGCI_LINT_VERSION := v2.16.0
+GOLANGCI_LINT := tools/golangci-lint-$(GOLANGCI_LINT_VERSION)/golangci-lint
+
+.PHONY: setup up down check lint unit accept one guard harness
 setup: ; ./scripts/worktree-setup.sh
 up: ; docker compose up -d --wait redis-test
 down: ; docker compose down
 
-## 完了前に必ず通す一式
-check: guard lint unit accept
+## 完了前に必ず通す一式。CI もこれを実行する
+check: guard harness lint unit accept
 
-lint:
+lint: $(GOLANGCI_LINT)
+	go mod tidy -diff
+	./scripts/deps.sh
 	go vet ./...
-	golangci-lint run
+	$(GOLANGCI_LINT) run
+
+$(GOLANGCI_LINT):
+	GOBIN=$(CURDIR)/$(@D) go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
 
 unit:
 	go test -race -count=1 $$(go list ./... | grep -v '/acceptance')
@@ -39,3 +48,7 @@ accept:
 one: ; ./scripts/accept.sh '^$(RUN)' $(COUNT)
 
 guard: ; ./scripts/guard.sh
+
+## 検査の仕組み自身が、違反を見つけられることを確かめる
+harness: $(GOLANGCI_LINT)
+	GOLANGCI_LINT=$(GOLANGCI_LINT) ./scripts/harness-test.sh

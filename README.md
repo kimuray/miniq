@@ -14,7 +14,7 @@ Redis を使う小さなジョブキューを Go で作る、Agentic Coding の�
 
 ## 準備
 
-必要なもの: Go、Docker、golangci-lint v2、Claude Code、T3 Code。形式検証には Java。
+必要なもの: Go、Docker、Claude Code、T3 Code。golangci-lint は `make check` が版を固定して `tools/` に入れる。形式検証には Java。
 
 1. GitHub に空のリポジトリを作り、このフォルダを `main` として push する
 2. `go.mod` の `module miniq` を自分のリポジトリのパスに変える

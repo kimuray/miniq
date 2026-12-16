@@ -1,8 +1,27 @@
 version: "2"
+run:
+  tests: true
 linters:
   enable:
     - bodyclose
     - contextcheck
     - errorlint
+    - forbidigo
     - gosec
     - nilerr
+    - nolintlint
+  settings:
+    forbidigo:
+      forbid:
+        # CLAUDE.md: 待ち合わせに固定の time.Sleep を使わない
+        - pattern: ^time\.Sleep$
+          msg: 条件が成り立つまで上限つきで確認を繰り返す。待つ処理は ctx と time.Timer を使う
+        # CLAUDE.md: テストを skip して通さない
+        - pattern: ^t\.Skip(f|Now)?$
+          msg: テストを skip して通さない
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+formatters:
+  enable:
+    - gofmt
