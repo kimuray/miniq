@@ -10,7 +10,7 @@ make check                  # guard、検査の自己テスト、lint、単体�
 make accept STAGE=2         # 段階2までの受け入れテスト
 make one RUN=TestB1_        # 受け入れテストを1つだけ
 make accept STAGE=2 COUNT=10
-make push                   # origin/main に rebase し、make check を通して main に push する
+make push MSG="..."         # 未 push のコミットを1つにまとめ、origin/main に rebase し、make check を通して main に push する
 ```
 
 テストは `make` から実行する。Redis のポートが作業ツリーごとに違うため、`go test ./acceptance` を直接実行しない。

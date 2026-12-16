@@ -43,7 +43,7 @@ Redis を使う小さなジョブキューを Go で作る、Agentic Coding の�
    1. `stage-tests.md`: テストを書く → 人が読む → `make push`
    2. `stage-impl.md`: 実装する → 別スレッドでレビュー → `make push`
 
-PR は作らず、`make push` で `main` に直接入れる。`make push` は `origin/main` の上に rebase し、`make check` を通してから push する。素の `git push` で `main` に入れようとすると、pre-push フックが止める（`make setup` が設定する）。
+PR は作らず、`make push` で `main` に直接入れる。`make push` は、まだ `main` に入っていないコミットを1つにまとめ（squash）、`origin/main` の上に rebase し、`make check` を通してから push する。コミットが2つ以上あるときは、まとめたコミットのメッセージを `make push MSG="..."` で渡す（複数行なら `MSG="$(cat msg.txt)"`）。1つだけなら、そのメッセージのまま入れる。素の `git push` で `main` に入れようとすると、pre-push フックが止める（`make setup` が設定する）。
 
 テスト、実装、検査の仕組みは別の push に分ける。混ざると `make guard` と CI が失敗する。
 `.stage` は完了済みの段階を表し、テストだけを push した時点では CI を失敗させない。

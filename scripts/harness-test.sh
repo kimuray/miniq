@@ -6,6 +6,8 @@ set -euo pipefail
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=harness GIT_AUTHOR_EMAIL=harness@example.invalid
 export GIT_COMMITTER_NAME=harness GIT_COMMITTER_EMAIL=harness@example.invalid
+# 外の make push に渡した変数を、中で起動する push.sh に持ち込まない
+unset MSG MINIQ_REMOTE MINIQ_CHECK_CMD MINIQ_PUSH
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -87,9 +89,18 @@ commit_in() {
   git -C "$work/$1" commit -q -m "$2"
 }
 run_push() { (cd "$work/$1" && MINIQ_CHECK_CMD=${CHECK:-true} "$root/scripts/push.sh"); }
+# pushed_one <件名>: 共有の main に、土台の後のコミットが1つだけあり、その件名が <件名> か
+pushed_one() { [ "$(git -C "$remote" rev-list --count main)" = 2 ] && [ "$(git -C "$remote" log -1 --format=%s main)" = "$1" ]; }
 remote_has() { git -C "$remote" cat-file -e "main:$1" 2>/dev/null; }
 
 push_simple() { new_remote; clone_as a; commit_in a miniq.go a; run_push a && remote_has miniq.go; }
+push_squash_needs_msg() { new_remote; clone_as a; commit_in a miniq.go a; commit_in a internal/a/a.go a; run_push a; }
+push_squash() {
+  new_remote; clone_as a; commit_in a miniq.go a; commit_in a internal/a/a.go a
+  (cd "$work/a" && MSG=$'段階1を実装する\n\n本文' MINIQ_CHECK_CMD=true "$root/scripts/push.sh") &&
+    pushed_one "段階1を実装する" && remote_has miniq.go && remote_has internal/a/a.go
+}
+push_single_keeps_msg() { new_remote; clone_as a; commit_in a miniq.go a; run_push a && pushed_one miniq.go; }
 push_dirty() { new_remote; clone_as a; echo x >"$work/a/miniq.go"; run_push a; }
 push_after_other() {
   new_remote; clone_as a; clone_as b
@@ -110,6 +121,9 @@ push_conflict() {
 raw_push() { new_remote; clone_as a; commit_in a miniq.go a; git -C "$work/a" push -q origin "HEAD:$1" && remote_has miniq.go; }
 expect ok   "コミットを main に入れる"                 push_simple
 expect fail "コミットしていない変更があると止まる"     push_dirty
+expect fail "2つ以上のコミットは MSG がないと止まる"   push_squash_needs_msg
+expect ok   "MSG で1つのコミットにまとめて入れる"    push_squash
+expect ok   "1つのコミットはメッセージのまま入れる"  push_single_keeps_msg
 expect ok   "先に入ったほかの push を取り込んで入れる" push_after_other
 expect ok   "make check が落ちたら push しない"        push_check_fails
 expect ok   "同じ役割のファイルの衝突は自分で解決"     push_conflict miniq.go "自分で解決してよい *miniq.go"

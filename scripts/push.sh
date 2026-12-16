@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 今のコミットを origin/main の上に載せ直し、make check を通してから main に push する。
+# まだ main に入っていないコミットを1つにまとめ、origin/main の上に載せ直し、
+# make check を通してから main に push する。
 # 衝突したら止まり、衝突したファイルごとに、自分で解決してよいかを示す。
 # 解決してよいのは、自分の変更と同じ役割（scripts/roles.sh）のファイルだけ。
 set -euo pipefail
@@ -17,6 +18,24 @@ if [ -n "$(git status --porcelain)" ]; then
   echo "push: コミットしていない変更があります。コミットしてから make push を実行してください" >&2
   git status --short >&2
   exit 1
+fi
+
+# origin/main に入っていないコミットを1つにまとめる。メッセージは MSG で渡す。
+# 1つだけなら、MSG がない限りそのまま使う。
+git fetch -q "$remote" main
+fork=$(git merge-base "$remote/main" HEAD)
+count=$(git rev-list --count "$fork..HEAD")
+msg=${MSG:-}
+if [ "$count" -ge 2 ] && [ -z "$msg" ]; then
+  echo "push: $count 個のコミットを1つにまとめます。まとめたコミットのメッセージを MSG で渡してください" >&2
+  echo "      例: make push MSG=\"\$(cat msg.txt)\"" >&2
+  git log --format='  %h %s' "$fork..HEAD" >&2
+  exit 1
+fi
+if [ "$count" -ge 1 ] && [ -n "$msg" ]; then
+  git reset -q --soft "$fork"
+  git commit -q -m "$msg"
+  echo "push: $count 個のコミットを $(git rev-parse --short HEAD) にまとめました"
 fi
 
 for attempt in $(seq "$attempts"); do
