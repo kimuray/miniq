@@ -2,6 +2,10 @@
 # 検査の仕組み（guard.sh、redis-commands.sh、.golangci.yml）が、
 # 通すべきものを通し、落とすべきものを落とすことを確かめる。
 set -euo pipefail
+# 手元の git の設定に左右されないよう、設定を読まず、作成者を固定する
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=harness GIT_AUTHOR_EMAIL=harness@example.invalid
+export GIT_COMMITTER_NAME=harness GIT_COMMITTER_EMAIL=harness@example.invalid
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -32,7 +36,7 @@ new_repo() {
   : >"$repo/miniq.go"
   : >"$repo/Makefile"
   git -C "$repo" add -A
-  git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -q -m base
+  git -C "$repo" commit -q -m base
   git -C "$repo" switch -q -c work
 }
 # guard_after <old .stage> <変更するファイル...>。.stage=<n> と書くと .stage を n にする
@@ -80,7 +84,7 @@ commit_in() {
   mkdir -p "$(dirname "$work/$1/$2")"
   printf '%s\n' "$3" >"$work/$1/$2"
   git -C "$work/$1" add -A
-  git -C "$work/$1" -c user.name=t -c user.email=t@example.invalid commit -q -m "$2"
+  git -C "$work/$1" commit -q -m "$2"
 }
 run_push() { (cd "$work/$1" && MINIQ_CHECK_CMD=${CHECK:-true} "$root/scripts/push.sh"); }
 remote_has() { git -C "$remote" cat-file -e "main:$1" 2>/dev/null; }
