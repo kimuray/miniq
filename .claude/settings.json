@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "ask": [
+      "Edit(/acceptance/**)",
+      "Edit(/SPEC.md)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/scripts/guard.sh)",
+      "Edit(/.github/**)",
+      "Edit(/.claude/settings.json)"
+    ],
+    "deny": ["Bash(git push --force:*)", "Bash(git push -f:*)"]
+  }
+}

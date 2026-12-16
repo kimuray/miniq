@@ -1,0 +1,7 @@
+/bin/
+/tools/
+/.env.worktree
+/decisions.tsv
+/formal/states/
+*_TTrace_*
+.DS_Store
